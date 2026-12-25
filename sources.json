@@ -1,0 +1,11 @@
+{
+  "version": "0.59.1",
+  "binaries": {
+    "x86_64-linux": "sha256-2oNLkU/OJyLPGsTuSYBRdfbG8v4yvHI5fO/7UqyhWFg=",
+    "aarch64-linux": "sha256-/o2DQ7DVGOImMftoQtpnjCJT/lViJSzByfoNZROeKvw=",
+    "aarch64-darwin": "sha256-U9RlRH4TffxxBbvK+6YZddnP4oWz3r+Iml7cE6jS+DY="
+  },
+  "srcHash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "npmDepsHash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "vendorHash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+}

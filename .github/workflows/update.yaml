@@ -1,0 +1,78 @@
+name: update
+
+# Hourly: when the server has published a release newer than sources.json,
+# point sources.json at it with fresh hashes. Weekly: update flake.lock.
+# Either change lands on main only once every x86_64-linux check passes.
+# Run by hand, it recomputes sources.json for the latest release, and with
+# `lock` updates flake.lock too.
+on:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      lock:
+        description: Also update flake.lock
+        type: boolean
+        default: false
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          LOCK: ${{ github.event.schedule == '41 5 * * 1' || inputs.lock }}
+          DISPATCHED: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          latest="$(scripts/latest.sh)"
+          current="$(jq -r .version sources.json)"
+          sources=false
+          if [ "$DISPATCHED" = true ] || [ "$latest" != "$current" ]; then sources=true; fi
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+          echo "sources=$sources" >> "$GITHUB_OUTPUT"
+          echo "lock=$LOCK" >> "$GITHUB_OUTPUT"
+          echo "server $current, latest $latest; update sources: $sources, lock: $LOCK"
+      - if: steps.plan.outputs.sources == 'true' || steps.plan.outputs.lock == 'true'
+        uses: ./.github/actions/nix
+      - if: steps.plan.outputs.lock == 'true'
+        run: nix flake update
+      - if: steps.plan.outputs.sources == 'true'
+        run: scripts/update.sh "${{ steps.plan.outputs.version }}"
+      - id: diff
+        run: |
+          changed=$(git status --porcelain -- sources.json flake.lock | wc -l)
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          git diff
+      - if: steps.diff.outputs.changed != '0'
+        run: make test
+      - if: steps.diff.outputs.changed != '0'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sources.json flake.lock
+          if git diff --cached --quiet -- sources.json; then
+            git commit -m 'chore(flake): update flake.lock'
+          elif git diff --cached --quiet -- flake.lock; then
+            git commit -m "chore(server): update to $VERSION"
+          else
+            git commit -m "chore: update to server $VERSION and flake.lock"
+          fi
+          git push origin HEAD:main
+      # A push with this job's token starts no workflow; the other systems'
+      # builds are started by hand instead.
+      - if: steps.diff.outputs.changed != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yaml --ref main
