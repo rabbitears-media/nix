@@ -7,6 +7,7 @@
 
 let
   cfg = config.services.rabbit-ears;
+  defaultDataDir = "/var/lib/rabbit-ears";
   inherit (lib)
     mkEnableOption
     mkIf
@@ -35,8 +36,8 @@ in
     };
 
     dataDir = mkOption {
-      type = types.path;
-      default = "/var/lib/rabbit-ears";
+      type = types.str;
+      default = defaultDataDir;
       description = "The database, metadata cache, images, thumbnails and transcode cache.";
     };
 
@@ -91,15 +92,16 @@ in
       systemd.services.rabbit-ears = {
         description = "Rabbit Ears media server";
         wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
-        after = [ "network-online.target" ] ++ lib.optional cfg.avahi "avahi-daemon.service";
+        after = [ "network.target" ] ++ lib.optional cfg.avahi "avahi-daemon.service";
+        unitConfig.RequiresMountsFor = [ cfg.dataDir ] ++ cfg.mediaDirs;
 
-        environment = {
+        # The options' variables win: the firewall and the state directory
+        # follow them.
+        environment = cfg.environment // {
           RABBIT_EARS_PORT = toString cfg.port;
           RABBIT_EARS_DB = "${cfg.dataDir}/rabbit-ears.db";
           RABBIT_EARS_DATA = cfg.dataDir;
-        }
-        // cfg.environment;
+        };
 
         serviceConfig = {
           ExecStart = lib.getExe cfg.package;
@@ -109,9 +111,11 @@ in
           Restart = "on-failure";
           UMask = "0027";
 
-          StateDirectory = mkIf (cfg.dataDir == "/var/lib/rabbit-ears") "rabbit-ears";
+          StateDirectory = mkIf (cfg.dataDir == defaultDataDir) "rabbit-ears";
           StateDirectoryMode = "0750";
-          ReadWritePaths = [ cfg.dataDir ];
+          # A bind mount, unlike ReadWritePaths, also reaches a folder under
+          # the hidden /home.
+          BindPaths = mkIf (cfg.dataDir != defaultDataDir) [ cfg.dataDir ];
           BindReadOnlyPaths = cfg.mediaDirs;
 
           CapabilityBoundingSet = "";
@@ -149,7 +153,7 @@ in
         };
       };
 
-      systemd.tmpfiles.settings.rabbit-ears = mkIf (cfg.dataDir != "/var/lib/rabbit-ears") {
+      systemd.tmpfiles.settings.rabbit-ears = mkIf (cfg.dataDir != defaultDataDir) {
         ${cfg.dataDir}.d = {
           inherit (cfg) user group;
           mode = "0750";

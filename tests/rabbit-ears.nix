@@ -5,9 +5,32 @@
   pkgs,
   module,
   package,
+  dataDir ? "/var/lib/rabbit-ears",
 }:
 
 let
+  inherit (pkgs) lib;
+  # A unit's sandbox as systemd-run properties, to run a command as the
+  # server would.
+  sandbox =
+    serviceConfig:
+    let
+      value = v: if lib.isBool v then lib.boolToString v else toString v;
+      settings = removeAttrs serviceConfig [
+        "ExecStart"
+        "Restart"
+        "EnvironmentFile"
+        "StateDirectory"
+        "StateDirectoryMode"
+      ];
+    in
+    lib.concatStringsSep " " (
+      lib.concatLists (
+        lib.mapAttrsToList (
+          name: v: map (x: "--property ${lib.escapeShellArg "${name}=${value x}"}") (lib.toList v)
+        ) settings
+      )
+    );
   clip = pkgs.runCommand "clip.mp4" { nativeBuildInputs = [ pkgs.ffmpeg ]; } ''
     ffmpeg -v error -f lavfi -i testsrc=duration=5:size=320x240:rate=25 \
       -f lavfi -i sine=duration=5 -c:v libx264 -c:a aac -shortest $out
@@ -20,7 +43,7 @@ pkgs.testers.runNixOSTest {
     imports = [ module ];
     services.rabbit-ears = {
       enable = true;
-      inherit package;
+      inherit package dataDir;
       openFirewall = true;
       avahi = true;
       mediaDirs = [ "/home/media" ];
@@ -62,12 +85,20 @@ pkgs.testers.runNixOSTest {
           for encoder in ["libx264", "libx265"]:
               assert encoder in encoders, f"ffmpeg lacks {encoder}"
 
+      with subtest("ffmpeg encodes H.264 and HEVC under the service's sandbox"):
+          nice = machine.succeed(f"PATH={path} type -P nice").strip()
+          for encoder in ["libx264", "libx265"]:
+              machine.succeed(
+                  f"systemd-run --wait --pipe --collect ${sandbox nodes.machine.systemd.services.rabbit-ears.serviceConfig} --property Environment=PATH={path} "
+                  f"{nice} -n 19 ffmpeg -v error -f lavfi -i testsrc=duration=1:size=320x240 -c:v {encoder} -f null -"
+              )
+
       with subtest("the sandbox shows the media folders read-only and hides the rest of /home"):
-          sandbox = f"nsenter --target {pid} --mount"
-          machine.succeed(f"{sandbox} test -d /home/media/Movies")
-          machine.fail(f"{sandbox} touch /home/media/new")
-          machine.fail(f"{sandbox} test -e /home/other")
-          machine.succeed("test -s /var/lib/rabbit-ears/rabbit-ears.db")
+          ns = f"nsenter --target {pid} --mount"
+          machine.succeed(f"{ns} test -d /home/media/Movies")
+          machine.fail(f"{ns} touch /home/media/new")
+          machine.fail(f"{ns} test -e /home/other")
+          machine.succeed("test -s ${dataDir}/rabbit-ears.db")
 
       with subtest("a scan probes a movie with ffprobe"):
           import shlex

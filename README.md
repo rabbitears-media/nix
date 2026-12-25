@@ -10,9 +10,9 @@ NixOS service.
 - `packages.<system>.rabbit-ears-bin`: the release's prebuilt binary; nothing
   to compile.
 - Both wrap the binary so the server finds `ffmpeg` and `ffprobe` (nixpkgs'
-  `ffmpeg`, with libx264 and libx265) and `nice`, and on Linux `pkill` and
-  `avahi-publish-service`. `override { ffmpeg = pkgs.ffmpeg-full; }` swaps the
-  ffmpeg.
+  `ffmpeg-headless`, with libx264 and libx265) and `nice`, and on Linux
+  `pkill` and `avahi-publish-service`.
+  `override { ffmpeg-headless = pkgs.ffmpeg-full; }` swaps the ffmpeg.
 - `nixosModules.rabbit-ears` (also `default`): `services.rabbit-ears`.
 - `overlays.default`: adds both packages to nixpkgs.
 - `apps.default`: runs the server.
@@ -76,14 +76,16 @@ for first run:
   `rabbit-ears-bin` for the prebuilt binary).
 - `port`: default `8477`. `openFirewall` opens it over TCP and UDP.
 - `dataDir`: default `/var/lib/rabbit-ears`, which holds the database and all
-  the server's data.
+  the server's data; another folder is created for the user and mounted into
+  the sandbox. The service waits for the mounts holding it and `mediaDirs`.
 - `user`, `group`: default `rabbit-ears`, created when left at the default.
 - `mediaDirs`: library folders made visible to the service, read-only. The
   service's sandbox makes the whole file system read-only and hides `/home`,
   so a library under `/home` must be listed here. The user or group must still
   be able to read the files, for example with
   `users.users.rabbit-ears.extraGroups = [ "media" ];`.
-- `environment`: extra variables, such as `RABBIT_EARS_URL`.
+- `environment`: extra variables, such as `RABBIT_EARS_URL`; `port` and
+  `dataDir` set the port, database and data variables.
 - `environmentFile`: variables kept out of the Nix store, such as
   `RABBIT_EARS_TMDB_KEY`.
 - `avahi`: run `avahi-daemon` with service publishing, so Apple clients and
@@ -118,6 +120,8 @@ rabbit-ears` builds the package alone.
   it at the latest release, `make update VERSION=<version>` at another.
 - The `update` workflow does so hourly once a new release is out, updates
   `flake.lock` weekly, and pushes either to `main` once `make test` passes.
+  A release whose update fails opens an issue, and the hourly run skips that
+  release until the issue is closed.
 
 ------------------------------------------------------------------------
 ## Repository

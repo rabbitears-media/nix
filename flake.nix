@@ -75,15 +75,23 @@
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
           let
             vm =
-              package:
-              import ./tests/rabbit-ears.nix {
-                inherit pkgs package;
-                module = self.nixosModules.rabbit-ears;
-              };
+              args:
+              import ./tests/rabbit-ears.nix (
+                {
+                  inherit pkgs;
+                  module = self.nixosModules.rabbit-ears;
+                }
+                // args
+              );
+            own = self.packages.${pkgs.stdenv.hostPlatform.system};
           in
           {
-            vm = vm self.packages.${pkgs.stdenv.hostPlatform.system}.rabbit-ears;
-            vm-bin = vm self.packages.${pkgs.stdenv.hostPlatform.system}.rabbit-ears-bin;
+            vm = vm { package = own.rabbit-ears; };
+            # The other package, with a data folder the sandbox would hide.
+            vm-bin = vm {
+              package = own.rabbit-ears-bin;
+              dataDir = "/home/rabbit-ears";
+            };
           }
         )
       );
