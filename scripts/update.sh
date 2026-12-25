@@ -17,10 +17,15 @@ binary() {
   nix hash convert --hash-algo sha256 --to sri "$hex"
 }
 
+# Assigned first: a failure inside an argument's $(...) would not stop the
+# script.
+x86_64_linux="$(binary linux-amd64)"
+aarch64_linux="$(binary linux-arm64)"
+aarch64_darwin="$(binary darwin-arm64)"
 jq --arg version "$version" --arg fake "$fake" \
-  --arg x86_64_linux "$(binary linux-amd64)" \
-  --arg aarch64_linux "$(binary linux-arm64)" \
-  --arg aarch64_darwin "$(binary darwin-arm64)" \
+  --arg x86_64_linux "$x86_64_linux" \
+  --arg aarch64_linux "$aarch64_linux" \
+  --arg aarch64_darwin "$aarch64_darwin" \
   '.version = $version
    | .srcHash = $fake | .npmDepsHash = $fake | .vendorHash = $fake
    | .binaries = {"x86_64-linux": $x86_64_linux, "aarch64-linux": $aarch64_linux, "aarch64-darwin": $aarch64_darwin}' \
