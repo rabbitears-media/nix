@@ -78,8 +78,6 @@ pkgs.testers.runNixOSTest {
           })["token"]
           library = call("POST", "/libraries", {"name": "Movies", "kind": "movies"}, token)
           call("POST", f"/libraries/{library['id']}/folders", {"path": "/home/media/Movies"}, token)
-          scan = next(t for t in call("GET", "/tasks", token=token)["items"] if t["kind"] == f"scan:{library['id']}")
-          call("PUT", f"/tasks/{scan['id']}", {"name": scan["name"], "kind": scan["kind"], "nextRunAt": "2000-01-01T00:00:00Z"}, token)
 
           def probed(_):
               items = call("GET", "/items?kind=movie", token=token)["items"]
@@ -88,7 +86,8 @@ pkgs.testers.runNixOSTest {
               files = call("GET", f"/media-files?itemId={items[0]['id']}", token=token)["items"]
               return len(files) == 1 and len(files[0]["tracks"]) == 2
 
-          retry(probed, timeout_seconds=120)
+          # A new library's scan task is due at once.
+          retry(probed, timeout_seconds=180)
 
       with subtest("the server advertises itself over Avahi"):
           machine.wait_until_succeeds("avahi-browse --terminate --parsable _rabbit-ears._tcp | grep -q ';_rabbit-ears._tcp;'", timeout=60)
