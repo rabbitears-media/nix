@@ -13,7 +13,7 @@ build: ## Build both packages for this system
 	$(NIX) build --no-link .#rabbit-ears .#rabbit-ears-bin
 
 test: ## Every check for this system: the packages, lint, and on Linux the NixOS VM test
-	$(NIX) flake check
+	$(NIX) flake check --keep-going
 
 lint: ## nixfmt, statix and deadnix
 	$(NIX) build --no-link .#checks.$(SYSTEM).lint

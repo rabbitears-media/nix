@@ -31,6 +31,7 @@
       apps = forAllSystems (pkgs: {
         default = {
           type = "app";
+          meta.description = "Run the Rabbit Ears media server";
           program = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.rabbit-ears;
         };
       });
@@ -54,19 +55,22 @@
         pkgs:
         {
           inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) rabbit-ears rabbit-ears-bin;
-          lint = pkgs.runCommand "lint" {
-            nativeBuildInputs = [
-              pkgs.nixfmt
-              pkgs.statix
-              pkgs.deadnix
-            ];
-          } ''
-            cd ${self}
-            nixfmt --check $(find . -name '*.nix')
-            statix check .
-            deadnix --fail .
-            touch $out
-          '';
+          lint =
+            pkgs.runCommand "lint"
+              {
+                nativeBuildInputs = [
+                  pkgs.nixfmt
+                  pkgs.statix
+                  pkgs.deadnix
+                ];
+              }
+              ''
+                cd ${self}
+                nixfmt --check $(find . -name '*.nix')
+                statix check .
+                deadnix --fail .
+                touch $out
+              '';
         }
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           vm = import ./tests/rabbit-ears.nix {

@@ -32,7 +32,7 @@ buildGoModule (finalAttrs: {
     inherit (finalAttrs) version src;
     sourceRoot = "${finalAttrs.src.name}/web";
     nodejs = nodejs_24;
-    npmDepsHash = sources.npmDepsHash;
+    inherit (sources) npmDepsHash;
     installPhase = ''
       runHook preInstall
       cp -r dist $out
