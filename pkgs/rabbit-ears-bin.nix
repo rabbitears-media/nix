@@ -4,7 +4,7 @@
   fetchurl,
   makeWrapper,
   versionCheckHook,
-  ffmpeg,
+  ffmpeg-headless,
   coreutils,
   procps,
   avahi,
@@ -20,7 +20,7 @@ let
   };
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "rabbit-ears";
+  pname = "rabbit-ears-bin";
   inherit (sources) version;
 
   src = fetchurl {
@@ -47,7 +47,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     wrapProgram $out/bin/rabbit-ears --prefix PATH : ${
       lib.makeBinPath (
         [
-          ffmpeg
+          ffmpeg-headless
           coreutils
         ]
         ++ lib.optionals stdenvNoCC.hostPlatform.isLinux [

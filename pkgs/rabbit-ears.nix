@@ -7,7 +7,7 @@
   nodejs_24,
   makeWrapper,
   versionCheckHook,
-  ffmpeg,
+  ffmpeg-headless,
   coreutils,
   procps,
   avahi,
@@ -75,7 +75,7 @@ buildGoModule (finalAttrs: {
     wrapProgram $out/bin/rabbit-ears --prefix PATH : ${
       lib.makeBinPath (
         [
-          ffmpeg
+          ffmpeg-headless
           coreutils
         ]
         ++ lib.optionals stdenv.hostPlatform.isLinux [
@@ -96,10 +96,7 @@ buildGoModule (finalAttrs: {
     changelog = "https://github.com/rabbitears-media/server/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.mit;
     mainProgram = "rabbit-ears";
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-      "aarch64-darwin"
-    ];
+    # The server reads host facts on Linux and macOS alone.
+    platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };
 })
