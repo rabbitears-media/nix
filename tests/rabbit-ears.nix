@@ -88,7 +88,7 @@ pkgs.testers.runNixOSTest {
               files = call("GET", f"/media-files?itemId={items[0]['id']}", token=token)["items"]
               return len(files) == 1 and len(files[0]["tracks"]) == 2
 
-          retry(probed, timeout=120)
+          retry(probed, timeout_seconds=120)
 
       with subtest("the server advertises itself over Avahi"):
           machine.wait_until_succeeds("avahi-browse --terminate --parsable _rabbit-ears._tcp | grep -q ';_rabbit-ears._tcp;'", timeout=60)
