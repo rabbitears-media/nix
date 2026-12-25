@@ -72,12 +72,20 @@
                 touch $out
               '';
         }
-        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          vm = import ./tests/rabbit-ears.nix {
-            inherit pkgs;
-            module = self.nixosModules.rabbit-ears;
-          };
-        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+          let
+            vm =
+              package:
+              import ./tests/rabbit-ears.nix {
+                inherit pkgs package;
+                module = self.nixosModules.rabbit-ears;
+              };
+          in
+          {
+            vm = vm self.packages.${pkgs.stdenv.hostPlatform.system}.rabbit-ears;
+            vm-bin = vm self.packages.${pkgs.stdenv.hostPlatform.system}.rabbit-ears-bin;
+          }
+        )
       );
     };
 }

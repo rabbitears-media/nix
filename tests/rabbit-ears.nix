@@ -1,7 +1,11 @@
-# Boots the module and checks the server answers, finds an ffmpeg that
-# encodes H.264 and HEVC, scans a library under its sandbox, and advertises
-# itself over Avahi.
-{ pkgs, module }:
+# Boots the module with package and checks the server answers with the web
+# client embedded, finds an ffmpeg that encodes H.264 and HEVC, scans a
+# library under its sandbox, and advertises itself over Avahi.
+{
+  pkgs,
+  module,
+  package,
+}:
 
 let
   clip = pkgs.runCommand "clip.mp4" { nativeBuildInputs = [ pkgs.ffmpeg ]; } ''
@@ -10,12 +14,13 @@ let
   '';
 in
 pkgs.testers.runNixOSTest {
-  name = "rabbit-ears";
+  name = package.pname;
 
   nodes.machine = {
     imports = [ module ];
     services.rabbit-ears = {
       enable = true;
+      inherit package;
       openFirewall = true;
       avahi = true;
       mediaDirs = [ "/home/media" ];
@@ -40,6 +45,13 @@ pkgs.testers.runNixOSTest {
       assert health["status"] == "ok", health
       assert health["version"] == "${nodes.machine.services.rabbit-ears.package.version}", health
       assert health["setupRequired"], health
+
+      with subtest("the server serves the web client and its credits"):
+          assert "<title>Rabbit Ears</title>" in machine.succeed("curl --fail --silent http://127.0.0.1:8477/")
+          credits = json.loads(machine.succeed("curl --fail --silent http://127.0.0.1:8477/admin/open-source.json"))
+          names = {c["name"] for c in credits}
+          for name in ["Go", "Lucide", "react"]:
+              assert name in names, f"credits lack {name}"
 
       with subtest("the server's PATH has the tools it runs"):
           pid = machine.succeed("systemctl show --property MainPID --value rabbit-ears").strip()
