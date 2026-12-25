@@ -6,6 +6,7 @@
   fetchFromGitHub,
   nodejs_24,
   makeWrapper,
+  versionCheckHook,
   ffmpeg,
   coreutils,
   procps,
@@ -84,6 +85,10 @@ buildGoModule (finalAttrs: {
       )
     }
   '';
+
+  nativeInstallCheckInputs = [ versionCheckHook ];
+  doInstallCheck = true;
+  versionCheckProgramArg = "--version";
 
   meta = {
     description = "Self-hosted media server for movies, TV, music and YouTube videos";

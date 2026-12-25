@@ -3,6 +3,7 @@
   stdenvNoCC,
   fetchurl,
   makeWrapper,
+  versionCheckHook,
   ffmpeg,
   coreutils,
   procps,
@@ -56,6 +57,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       )
     }
   '';
+
+  nativeInstallCheckInputs = [ versionCheckHook ];
+  doInstallCheck = true;
+  versionCheckProgramArg = "--version";
 
   meta = {
     description = "Self-hosted media server for movies, TV, music and YouTube videos";
