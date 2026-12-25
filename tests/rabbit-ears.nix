@@ -1,7 +1,14 @@
 # Boots the module and checks the server answers, finds an ffmpeg that
-# encodes H.264 and HEVC, and advertises itself over Avahi.
+# encodes H.264 and HEVC, scans a library under its sandbox, and advertises
+# itself over Avahi.
 { pkgs, module }:
 
+let
+  clip = pkgs.runCommand "clip.mp4" { nativeBuildInputs = [ pkgs.ffmpeg ]; } ''
+    ffmpeg -v error -f lavfi -i testsrc=duration=5:size=320x240:rate=25 \
+      -f lavfi -i sine=duration=5 -c:v libx264 -c:a aac -shortest $out
+  '';
+in
 pkgs.testers.runNixOSTest {
   name = "rabbit-ears";
 
@@ -14,8 +21,7 @@ pkgs.testers.runNixOSTest {
       mediaDirs = [ "/home/media" ];
     };
     systemd.tmpfiles.rules = [
-      "d /home/media 0755 root root -"
-      "f /home/media/clip.mkv 0644 root root -"
+      "d /home/media/Movies 0755 root root -"
       "f /home/other 0644 root root -"
     ];
     environment.systemPackages = [ pkgs.curl ];
@@ -46,12 +52,45 @@ pkgs.testers.runNixOSTest {
 
       with subtest("the sandbox shows the media folders read-only and hides the rest of /home"):
           sandbox = f"nsenter --target {pid} --mount"
-          machine.succeed(f"{sandbox} test -e /home/media/clip.mkv")
+          machine.succeed(f"{sandbox} test -d /home/media/Movies")
           machine.fail(f"{sandbox} touch /home/media/new")
           machine.fail(f"{sandbox} test -e /home/other")
           machine.succeed("test -s /var/lib/rabbit-ears/rabbit-ears.db")
 
+      with subtest("a scan probes a movie with ffprobe"):
+          import shlex
+
+          def call(method, path, body=None, token=None):
+              args = f"--fail --silent --show-error --request {method} http://127.0.0.1:8477/api/v2{path}"
+              if token:
+                  args += f" --header 'Authorization: Bearer {token}'"
+              if body is not None:
+                  args += " --header 'Content-Type: application/json' --data " + shlex.quote(json.dumps(body))
+              out = machine.succeed(f"curl {args}")
+              return json.loads(out) if out.strip() else None
+
+          machine.succeed("mkdir -p '/home/media/Movies/Clip (2020)'")
+          machine.succeed("cp ${clip} '/home/media/Movies/Clip (2020)/Clip (2020).mp4'")
+          machine.succeed("chmod -R a+rX /home/media")
+          token = call("POST", "/setup", {
+              "serverName": "Test", "name": "Admin", "email": "admin@example.com",
+              "password": "correct horse", "deviceName": "test", "platform": "web",
+          })["token"]
+          library = call("POST", "/libraries", {"name": "Movies", "kind": "movies"}, token)
+          call("POST", f"/libraries/{library['id']}/folders", {"path": "/home/media/Movies"}, token)
+          scan = next(t for t in call("GET", "/tasks", token=token)["items"] if t["kind"] == f"scan:{library['id']}")
+          call("PUT", f"/tasks/{scan['id']}", {"name": scan["name"], "kind": scan["kind"], "nextRunAt": "2000-01-01T00:00:00Z"}, token)
+
+          def probed(_):
+              items = call("GET", "/items?kind=movie", token=token)["items"]
+              if len(items) != 1:
+                  return False
+              files = call("GET", f"/media-files?itemId={items[0]['id']}", token=token)["items"]
+              return len(files) == 1 and len(files[0]["tracks"]) == 2
+
+          retry(probed, timeout=120)
+
       with subtest("the server advertises itself over Avahi"):
-          machine.wait_until_succeeds("avahi-browse --terminate --parsable _rabbit-ears._tcp | grep -q Rabbit", timeout=60)
+          machine.wait_until_succeeds("avahi-browse --terminate --parsable _rabbit-ears._tcp | grep -q ';_rabbit-ears._tcp;'", timeout=60)
     '';
 }
