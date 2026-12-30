@@ -1,11 +1,11 @@
 {
-  "version": "0.61.1",
+  "version": "0.62.0",
   "binaries": {
-    "x86_64-linux": "sha256-vGx/gcLR0uSa+2fwMC9piVV77+XxlQTEO+GhwbInwlE=",
-    "aarch64-linux": "sha256-FOgIkPRFa0k3oM7I1LCEDyWQ4CTK7S2E5eKwLM/5BfE=",
-    "aarch64-darwin": "sha256-5odwDu4ofsgAH+d3UWRGw3F4zdm4UQFhMm1C+r8M5SI="
+    "x86_64-linux": "sha256-zdAXkH/t70sLK0lb9iwN12bP8R/fxG5FGCxvomyHEN8=",
+    "aarch64-linux": "sha256-9Pg7DUS0YsbwEom1hg9Z9kC2fg9HPoyGpV+cAMWpe8s=",
+    "aarch64-darwin": "sha256-V8FLWDb50X1ktHpYyd3ddhYygblZVlSKq2ofz9tELnE="
   },
-  "srcHash": "sha256-JsxIO/IQ+ndSupsc+qw4oU4/ALFo1jd9X07xhv567FI=",
-  "npmDepsHash": "sha256-h+9reix9uoWoBLa/LQDvDZd11plDmnO4SF7HVKaNleg=",
+  "srcHash": "sha256-k5PhGcPaoLwb/TjbaCbOAcDIRfDdWCSpfBHJXX3hpBY=",
+  "npmDepsHash": "sha256-m+S35NAn3qYnnrBvfzaJu0C3+h703Ebe/pTb4HLeqJ4=",
   "vendorHash": "sha256-BLQCcQ6jwi+Q9PV3qItWanimntSq5P/GYPLsmu1E51Q="
 }
