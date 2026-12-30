@@ -109,6 +109,7 @@ in
           Group = cfg.group;
           EnvironmentFile = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
           Restart = "on-failure";
+          RestartSec = 5;
           UMask = "0027";
 
           StateDirectory = mkIf (cfg.dataDir == defaultDataDir) "rabbit-ears";

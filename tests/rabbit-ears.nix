@@ -19,6 +19,7 @@ let
       settings = removeAttrs serviceConfig [
         "ExecStart"
         "Restart"
+        "RestartSec"
         "EnvironmentFile"
         "StateDirectory"
         "StateDirectoryMode"
