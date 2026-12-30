@@ -8,6 +8,7 @@
 let
   cfg = config.services.rabbit-ears;
   defaultDataDir = "/var/lib/rabbit-ears";
+  privilegedPort = cfg.port < 1024;
   inherit (lib)
     mkEnableOption
     mkIf
@@ -119,13 +120,16 @@ in
           BindPaths = mkIf (cfg.dataDir != defaultDataDir) [ cfg.dataDir ];
           BindReadOnlyPaths = cfg.mediaDirs;
 
-          CapabilityBoundingSet = "";
+          # A port below 1024 needs CAP_NET_BIND_SERVICE in the host's user
+          # namespace, which PrivateUsers would withhold.
+          AmbientCapabilities = lib.optional privilegedPort "CAP_NET_BIND_SERVICE";
+          CapabilityBoundingSet = if privilegedPort then "CAP_NET_BIND_SERVICE" else "";
           LockPersonality = true;
           MemoryDenyWriteExecute = true;
           NoNewPrivileges = true;
           PrivateDevices = true;
           PrivateTmp = true;
-          PrivateUsers = true;
+          PrivateUsers = !privilegedPort;
           ProtectClock = true;
           ProtectControlGroups = true;
           ProtectHome = "tmpfs";

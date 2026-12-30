@@ -87,10 +87,12 @@
           in
           {
             vm = vm { package = own.rabbit-ears; };
-            # The other package, with a data folder the sandbox would hide.
+            # The other package, with a data folder the sandbox would hide and
+            # a port that needs a capability.
             vm-bin = vm {
               package = own.rabbit-ears-bin;
               dataDir = "/home/rabbit-ears";
+              port = 80;
             };
           }
         )

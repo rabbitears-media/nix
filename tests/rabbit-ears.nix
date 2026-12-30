@@ -6,6 +6,7 @@
   module,
   package,
   dataDir ? "/var/lib/rabbit-ears",
+  port ? 8477,
 }:
 
 let
@@ -44,7 +45,7 @@ pkgs.testers.runNixOSTest {
     imports = [ module ];
     services.rabbit-ears = {
       enable = true;
-      inherit package dataDir;
+      inherit package dataDir port;
       openFirewall = true;
       avahi = true;
       mediaDirs = [ "/home/media" ];
@@ -63,16 +64,16 @@ pkgs.testers.runNixOSTest {
       import json
 
       machine.wait_for_unit("rabbit-ears.service")
-      machine.wait_for_open_port(8477)
+      machine.wait_for_open_port(${toString port})
 
-      health = json.loads(machine.succeed("curl --fail --silent http://127.0.0.1:8477/api/v2/health"))
+      health = json.loads(machine.succeed("curl --fail --silent http://127.0.0.1:${toString port}/api/v2/health"))
       assert health["status"] == "ok", health
       assert health["version"] == "${nodes.machine.services.rabbit-ears.package.version}", health
       assert health["setupRequired"], health
 
       with subtest("the server serves the web client and its credits"):
-          assert "<title>Rabbit Ears</title>" in machine.succeed("curl --fail --silent http://127.0.0.1:8477/")
-          credits = json.loads(machine.succeed("curl --fail --silent http://127.0.0.1:8477/admin/open-source.json"))
+          assert "<title>Rabbit Ears</title>" in machine.succeed("curl --fail --silent http://127.0.0.1:${toString port}/")
+          credits = json.loads(machine.succeed("curl --fail --silent http://127.0.0.1:${toString port}/admin/open-source.json"))
           names = {c["name"] for c in credits}
           for name in ["Go", "Lucide", "react"]:
               assert name in names, f"credits lack {name}"
@@ -105,7 +106,7 @@ pkgs.testers.runNixOSTest {
           import shlex
 
           def call(method, path, body=None, token=None):
-              args = f"--fail --silent --show-error --request {method} http://127.0.0.1:8477/api/v2{path}"
+              args = f"--fail --silent --show-error --request {method} http://127.0.0.1:${toString port}/api/v2{path}"
               if token:
                   args += f" --header 'Authorization: Bearer {token}'"
               if body is not None:
