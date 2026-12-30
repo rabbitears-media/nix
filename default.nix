@@ -3,7 +3,4 @@
   pkgs ? import <nixpkgs> { },
 }:
 
-{
-  rabbit-ears = pkgs.callPackage ./pkgs/rabbit-ears.nix { };
-  rabbit-ears-bin = pkgs.callPackage ./pkgs/rabbit-ears-bin.nix { };
-}
+import ./overlay.nix pkgs pkgs
